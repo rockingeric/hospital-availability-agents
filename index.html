@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Hospital Transfer Helper</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 0 auto;
+      padding: 40px 16px; color: #222; min-height: 100vh; box-sizing: border-box;
+      display: flex; flex-direction: column; }
+    h1 { font-size: 1.5rem; }
+    textarea { width: 100%; box-sizing: border-box; padding: 8px; font: inherit; }
+    button { margin-top: 8px; padding: 8px 16px; font: inherit; cursor: pointer; }
+    button:disabled { cursor: default; opacity: 0.6; }
+    #result { margin-top: 24px; white-space: pre-wrap; line-height: 1.5; }
+    .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #ccc;
+      border-top-color: #555; border-radius: 50%; animation: spin 0.8s linear infinite;
+      vertical-align: middle; margin-right: 8px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    footer { margin-top: auto; }
+    #hospitals { display: flex; gap: 12px; }
+    .card { flex: 1; border: 1px solid #ccc; border-radius: 8px; padding: 12px; }
+    .card h3 { margin-top: 0; font-size: 1rem; }
+    .card p { font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <h1>Hospital Transfer Helper</h1>
+  <p>Describe the patient and what they need, and I'll suggest where to transfer them.</p>
+  <textarea id="request" rows="3" placeholder="e.g. Heart attack patient at STAR South, needs a cath lab"></textarea>
+  <button id="go">Find a hospital</button>
+  <div id="result"></div>
+
+  <footer>
+  <hr>
+  <h2>Our hospitals</h2>
+  <div id="hospitals">
+    <div class="card">
+      <h3>STAR Hospitals Central</h3>
+      <p>Large hospital with ICU, cardiology, a cath lab and neurology.
+        Good for serious cases.</p>
+      <p><strong>Waiting time:</strong> about 2 hours</p>
+    </div>
+    <div class="card">
+      <h3>STAR Hospitals South</h3>
+      <p>Small hospital with general beds and an emergency room only.</p>
+      <p><strong>Waiting time:</strong> about 30 minutes</p>
+    </div>
+    <div class="card">
+      <h3>STAR Hospitals North</h3>
+      <p>Medium hospital with some ICU beds, pediatrics and orthopedics.</p>
+      <p><strong>Waiting time:</strong> about 1 hour</p>
+    </div>
+  </div>
+  </footer>
+
+  <script>
+    const btn = document.getElementById("go");
+    const result = document.getElementById("result");
+
+    btn.onclick = async () => {
+      const request = document.getElementById("request").value.trim();
+      if (!request) return;
+
+      btn.disabled = true;
+      result.innerHTML = '<span class="spinner"></span>Thinking...';
+
+      try {
+        const res = await fetch("/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ request }),
+        });
+        const data = await res.json();
+        result.innerHTML =
+          "<h2>" + data.recommended_hospital + "</h2>" +
+          "<p>" + data.reason + "</p>" +
+          "<p><strong>Travel time:</strong> " + data.travel_time + "</p>";
+        document.getElementById("request").value = "";
+      } catch (e) {
+        result.textContent = "Something went wrong: " + e;
+      } finally {
+        btn.disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>
