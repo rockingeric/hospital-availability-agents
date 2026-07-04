@@ -7,7 +7,7 @@ each hospital agent becomes a tool, and the coordinator calls them to decide.
 import asyncio
 from dotenv import load_dotenv
 from pydantic import BaseModel
-from agents import Agent, Runner, trace, gen_trace_id
+from agents import Agent, Runner, trace, gen_trace_id, InputGuardrailTripwireTriggered
 
 from hospital_data import (
     star_central,
@@ -16,6 +16,7 @@ from hospital_data import (
     get_travel_time,
     get_waiting_time,
 )
+from guardrails import transfer_only
 
 load_dotenv(override=True)
 
@@ -81,6 +82,7 @@ coordinator = Agent(
     ],
     model="gpt-4o-mini",
     output_type=Recommendation,
+    input_guardrails=[transfer_only],
 )
 
 
@@ -88,8 +90,15 @@ async def run(request):
     trace_id = gen_trace_id()
     with trace("Hospital transfer", trace_id=trace_id):
         print(f"View trace: https://platform.openai.com/traces/trace?trace_id={trace_id}")
-        result = await Runner.run(coordinator, request)
-        return result.final_output
+        try:
+            result = await Runner.run(coordinator, request)
+            return result.final_output
+        except InputGuardrailTripwireTriggered:
+            return Recommendation(
+                recommended_hospital="",
+                reason="I only route patient transfers, not medical advice or other questions.",
+                travel_time="",
+            )
 
 
 if __name__ == "__main__":
