@@ -6,3 +6,11 @@ dependencies = [
     "openai-agents>=0.17.7",
     "python-dotenv>=1.2.2",
 ]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.15.20",
+]
+
+[tool.ruff.lint]
+extend-select = ["I"]  # import sorting

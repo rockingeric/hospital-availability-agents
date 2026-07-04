@@ -5,18 +5,19 @@ each hospital agent becomes a tool, and the coordinator calls them to decide.
 """
 
 import asyncio
+
+from agents import Agent, InputGuardrailTripwireTriggered, Runner, gen_trace_id, trace
 from dotenv import load_dotenv
 from pydantic import BaseModel
-from agents import Agent, Runner, trace, gen_trace_id, InputGuardrailTripwireTriggered
 
+from guardrails import transfer_only
 from hospital_data import (
-    star_central,
-    star_south,
-    star_north,
     get_travel_time,
     get_waiting_time,
+    star_central,
+    star_north,
+    star_south,
 )
-from guardrails import transfer_only
 
 load_dotenv(override=True)
 
@@ -89,7 +90,9 @@ coordinator = Agent(
 async def run(request):
     trace_id = gen_trace_id()
     with trace("Hospital transfer", trace_id=trace_id):
-        print(f"View trace: https://platform.openai.com/traces/trace?trace_id={trace_id}")
+        print(
+            f"View trace: https://platform.openai.com/traces/trace?trace_id={trace_id}"
+        )
         try:
             result = await Runner.run(coordinator, request)
             return result.final_output

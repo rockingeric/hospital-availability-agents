@@ -5,8 +5,8 @@ the message; if it isn't a transfer request the coordinator's tripwire fires
 before any hospital gets called.
 """
 
+from agents import Agent, GuardrailFunctionOutput, Runner, input_guardrail
 from pydantic import BaseModel
-from agents import Agent, Runner, input_guardrail, GuardrailFunctionOutput
 
 
 class TransferCheck(BaseModel):
